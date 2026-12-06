@@ -280,7 +280,10 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
         setTotalFees(enrollmentResult.total_fees);
         setDiscountPercentage(enrollmentResult.discount_percentage);
         setFinalFees(enrollmentResult.final_fees);
-        setEmiMonths(selectedDuration);
+        const existingEmiTxn = courseTransactions.find(
+          (t) => t.payment_type === "emi" && t.emi_duration && Number(t.emi_duration) > 0
+        );
+        setEmiMonths(existingEmiTxn ? Number(existingEmiTxn.emi_duration) : 2);
         setError(""); // Clear errors
       } else {
         // Step 2: No transaction for this course - use enrollment-specific API
@@ -314,7 +317,7 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
           setTotalFees(enrollmentResult.total_fees);
           setDiscountPercentage(enrollmentResult.discount_percentage);
           setFinalFees(enrollmentResult.final_fees);
-          setEmiMonths(enrollmentResult.duration);
+          setEmiMonths(2);
           setError(""); // Clear errors
         } catch (apiError: any) {
           // Step 3: API still failed - fallback error handling
@@ -335,7 +338,10 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
           };
 
           setResult(enrollmentInfo);
-          setEmiMonths(selectedDuration);
+          const existingEmiTxn = courseTransactions.find(
+          (t) => t.payment_type === "emi" && t.emi_duration && Number(t.emi_duration) > 0
+        );
+        setEmiMonths(existingEmiTxn ? Number(existingEmiTxn.emi_duration) : 2);
           setError(
             `Unable to load fee information for "${selectedCourseName}". ` +
               `Please contact your center administrator for assistance.`
@@ -388,7 +394,7 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
         course_name: result?.course_name || "Unknown Course",
         course_duration: result?.duration || 0,
         original_fees: result?.total_fees || 0,
-        discount_percentage: result?.discount_percentage || 0,
+        discount_percentage: paymentType === "emi" && emiMonths === 2 ? 0 : (result?.discount_percentage || 0),
         final_fees: paymentType === "emi" ? amount : finalFees,
         payment_type: paymentType,
         emi_duration: paymentType === "emi" ? emiMonths : null,
@@ -1292,17 +1298,18 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
                           <div className="bg-gradient-to-br from-blue-50 to-white p-4 sm:p-6 rounded-lg sm:rounded-xl shadow-md border border-blue-200 mb-3 sm:mb-4">
                             <h4 className="text-base sm:text-lg font-bold text-blue-700 mb-3 sm:mb-4 flex items-center gap-2">
                               <Receipt className="w-4 h-4 sm:w-5 sm:h-5" />
-                              Monthly Payment Plan
+                              {emiMonths === 2 ? '2-Part Payment Plan (0% Discount)' : 'Monthly Payment Plan'}
                             </h4>
 
                             {/* Calculate EMI amount - equal division across all cycles */}
                             {(() => {
-                              // Calculate EMI amount: total_fees / total_months (equal for all cycles)
-                              const emiAmount = Math.round(finalFees / emiMonths);
+                              // Calculate EMI amount: 2-part payment uses totalFees (0% discount); legacy EMI uses finalFees
+                              const emiBaseTotal = emiMonths === 2 ? totalFees : finalFees;
+                              const emiAmount = Math.round(emiBaseTotal / emiMonths);
                               // Calculate total with this EMI amount
                               const totalWithEmi = emiAmount * emiMonths;
                               // Calculate remainder/difference
-                              const difference = finalFees - totalWithEmi;
+                              const difference = emiBaseTotal - totalWithEmi;
                               
                               return (
                                 <>
@@ -1318,10 +1325,10 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
                                     </div>
                                     <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-blue-200 shadow-sm">
                                       <p className="text-xs sm:text-sm text-blue-600 font-semibold mb-1">
-                                        Course Duration
+                                        {emiMonths === 2 ? 'Payment Plan' : 'Course Duration'}
                                       </p>
                                       <p className="text-lg sm:text-xl font-bold text-blue-900">
-                                        {emiMonths} Month{emiMonths !== 1 ? 's' : ''}
+                                        {emiMonths === 2 ? '2 Parts' : `${emiMonths} Month${emiMonths !== 1 ? 's' : ''}`}
                                       </p>
                                     </div>
                                     <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-green-200 shadow-sm">
@@ -2176,12 +2183,13 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
 
                           {/* Calculate EMI amount - equal division across all cycles */}
                           {(() => {
-                            // Calculate EMI amount: total_fees / total_months (equal for all cycles)
-                            const emiAmount = Math.round(finalFees / emiMonths);
+                            // Calculate EMI amount: 2-part payment uses totalFees (0% discount); legacy EMI uses finalFees
+                            const emiBaseTotal = emiMonths === 2 ? totalFees : finalFees;
+                            const emiAmount = Math.round(emiBaseTotal / emiMonths);
                             // Calculate total with this EMI amount
                             const totalWithEmi = emiAmount * emiMonths;
                             // Calculate remainder/difference
-                            const difference = finalFees - totalWithEmi;
+                            const difference = emiBaseTotal - totalWithEmi;
                             
                             return (
                               <>

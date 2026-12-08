@@ -280,10 +280,20 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
         setTotalFees(enrollmentResult.total_fees);
         setDiscountPercentage(enrollmentResult.discount_percentage);
         setFinalFees(enrollmentResult.final_fees);
+        const NEW_FEE_CUTOFF = new Date("2026-12-06T00:00:00Z").getTime();
+        const isNewEnrollment = enrollment.created_at
+          ? new Date(enrollment.created_at).getTime() >= NEW_FEE_CUTOFF
+          : false;
         const existingEmiTxn = courseTransactions.find(
           (t) => t.payment_type === "emi" && t.emi_duration && Number(t.emi_duration) > 0
         );
-        setEmiMonths(existingEmiTxn ? Number(existingEmiTxn.emi_duration) : 2);
+        setEmiMonths(
+          existingEmiTxn
+            ? Number(existingEmiTxn.emi_duration)
+            : isNewEnrollment
+            ? 2
+            : selectedDuration
+        );
         setError(""); // Clear errors
       } else {
         // Step 2: No transaction for this course - use enrollment-specific API
@@ -317,7 +327,11 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
           setTotalFees(enrollmentResult.total_fees);
           setDiscountPercentage(enrollmentResult.discount_percentage);
           setFinalFees(enrollmentResult.final_fees);
-          setEmiMonths(2);
+          const NEW_FEE_CUTOFF = new Date("2026-12-06T00:00:00Z").getTime();
+          const isNewEnrollment = enrollment.created_at
+            ? new Date(enrollment.created_at).getTime() >= NEW_FEE_CUTOFF
+            : false;
+          setEmiMonths(isNewEnrollment ? 2 : enrollmentResult.duration);
           setError(""); // Clear errors
         } catch (apiError: any) {
           // Step 3: API still failed - fallback error handling
@@ -338,10 +352,20 @@ const Payments: React.FC<PaymentsProps> = ({ isEmbedded = false }) => {
           };
 
           setResult(enrollmentInfo);
-          const existingEmiTxn = courseTransactions.find(
+          const NEW_FEE_CUTOFF = new Date("2026-12-06T00:00:00Z").getTime();
+        const isNewEnrollment = enrollment.created_at
+          ? new Date(enrollment.created_at).getTime() >= NEW_FEE_CUTOFF
+          : false;
+        const existingEmiTxn = courseTransactions.find(
           (t) => t.payment_type === "emi" && t.emi_duration && Number(t.emi_duration) > 0
         );
-        setEmiMonths(existingEmiTxn ? Number(existingEmiTxn.emi_duration) : 2);
+        setEmiMonths(
+          existingEmiTxn
+            ? Number(existingEmiTxn.emi_duration)
+            : isNewEnrollment
+            ? 2
+            : selectedDuration
+        );
           setError(
             `Unable to load fee information for "${selectedCourseName}". ` +
               `Please contact your center administrator for assistance.`

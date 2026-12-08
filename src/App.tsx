@@ -24,6 +24,7 @@ import EventCalendarPage from './pages/EventCalendarPage';
 import NotificationsPage from './pages/NotificationsPage';
 import StudentLiveClassRoomPage, { LiveClassErrorBoundary } from './pages/StudentLiveClassRoomPage';
 import StudentBatchRecordingsPage from './pages/StudentBatchRecordingsPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
@@ -79,6 +80,7 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginForm />} />
           <Route path="/register" element={<RegisterForm />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/shipping-policy" element={<ShippingPolicy />} />
